@@ -1,0 +1,816 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><title>Road Network Editor · Kerala Highway Research Institute</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.6.1/ol.css">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#173554;font:14px/1.45 system-ui;background:#edf3f6}header,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;background:#11304c;color:white}header strong{color:#70e4c6;font-size:clamp(17px,2vw,24px);font-weight:800;line-height:1.2;border-right:1px solid #567085;padding-right:14px}header b{font-size:18px}header span{margin-left:auto}nav{background:white;color:inherit;border-bottom:1px solid #cedae2}main{display:grid;grid-template-columns:260px 1fr 300px;height:calc(100dvh - 126px);min-height:510px}aside{background:white;padding:16px;overflow:auto}h3{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#50708a;margin:0 0 12px}button,input,select,textarea,.btn{font:inherit;color:inherit;background:white;border:1px solid #ccd9e2;padding:8px 11px;border-radius:7px;max-width:100%}button,.btn{cursor:pointer;font-weight:600}button:hover,.active{background:#e1f5f2;color:#006554}.primary,.btn{background:#007668;color:white;border-color:#007668}.primary:hover{background:#00584d;color:white}button:disabled{opacity:.5;cursor:default}aside input,textarea,aside select,#roads button,#sections button{display:block;width:100%;text-align:left;margin:5px 0 10px;overflow-wrap:anywhere}p,small,label{color:#51687c;font-size:13px}.btn{color:white}hr{border:0;border-top:1px solid #dae3e9;margin:18px 0}#map{min-width:0;position:relative}#tools{position:absolute;z-index:3;right:10px;top:10px;box-shadow:0 3px 16px #1233}#note{background:#e0f4ef;padding:10px;color:#005c55;border-radius:6px;margin-bottom:12px;overflow-wrap:anywhere}#form{margin-top:12px}#info{color:#84efda}dialog{border:none;border-radius:12px;width:380px}dialog input{width:100%;margin-bottom:12px}dialog::backdrop{background:#0b223b88}@media(max-width:850px){main{display:flex;flex-direction:column;height:auto}#map{height:54vh;order:-1}#roads,#sections{max-height:175px;overflow:auto}header span{margin:0}nav{padding:8px}aside{overflow:visible}}
+#tools{max-width:calc(100% - 60px);background:white;border-radius:7px;padding:3px}#map{background:#f6f4ed}#mapStatus:empty{display:none}.toggles label{display:block;padding:4px}.toggles input[type=checkbox]{display:inline;width:auto;margin:0;accent-color:#007668}#newroad{width:min(680px,95vw)}#attrs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#insert footer{position:sticky;bottom:0;background:white;padding:12px 0}#issue{color:#b42318}#mapStatus{display:block}#operations{display:flex;gap:5px;margin-bottom:10px}#operations button{flex:1}#compare{width:min(850px,96vw);color:#173554}#compare h2{margin:0}#compare table{border-collapse:collapse;table-layout:fixed;width:100%;font-size:13px}#compare td,#compare th{padding:7px;overflow-wrap:anywhere;text-align:left;border:1px solid #d9e2ea}#compare th{position:sticky;top:0;color:white;background:#173554}#compare .scroll{max-height:50vh;overflow:auto}.different{background:#fff3da}#compare footer{margin-top:12px;text-align:right}#step{position:absolute;bottom:30px;left:5%;width:90%;border-radius:10px;padding:12px;background:#fffffffa;z-index:5;box-shadow:0 2px 16px #17355433}#step div{margin-top:6px}#applyCut{background:#b31a32;color:white}#map .ol-viewport{z-index:0}#snap[aria-pressed=true]{background:#dcf7ea;color:#00634c;border-color:#49ae91}.snapMark{pointer-events:none;width:17px;height:17px;border:3px solid #00ffc3;box-shadow:0 0 0 2px #083c45,0 0 0 4px white;border-radius:50%}.snapMark:after{content:attr(data-label);color:white;background:#073f43;border-radius:5px;padding:3px 7px;position:absolute;left:19px;bottom:16px;font:600 12px system-ui;white-space:nowrap}#officerBox{background:#eef7f6;margin-top:12px;padding:12px;border-radius:9px}#officerBox input[readonly]{background:transparent;border:0;padding:0;font-weight:600;color:#163851}#officerStatus{display:block;margin-top:6px}#directionTools{display:flex;gap:5px;margin:8px 0}#directionTools button{padding:8px;flex:auto;font-size:13px}#direction{width:min(460px,95vw);color:#143650}#direction h2{margin-top:0}#pairOptions label{display:block;padding:10px;background:#eff6f6;margin:6px 0;overflow-wrap:anywhere}#pairOptions input{width:auto;margin:0 6px 0 0;accent-color:#007668}#direction footer{margin-top:18px;text-align:right}</style>
+<header><strong>Kerala Highway Research Institute</strong><b>Road Network Editor</b> <span id="info">Loading GIS…</span></header>
+<nav><label class="btn" id="upload">＋ Upload sections<input hidden id="files" type="file" accept=".gpkg,.zip" multiple></label>
+<a href="https://github.com/KHRI-PWD/Road-Network-Editor/blob/main/SETUP.md" target="_blank" rel="noopener noreferrer">Guide</a><button id="connect">Shared workspace</button><button id="refresh" hidden>Refresh sections</button><button id="link" hidden>Copy section link</button>
+<button id="save" disabled>Save draft</button><button class="primary" id="finish" disabled>Mark complete</button><button id="download" disabled>↓ GeoPackage</button><button id="bulk">↓ Completed ZIP</button></nav>
+<main><aside><h3>Layers</h3><div class="toggles"><label><input type="checkbox" id="baseOn" checked> Basemap</label><label><input type="checkbox" id="labels" checked> OpenFreeMap labels</label><label title="First and last points in stored road direction"><input type="checkbox" id="roadEnds" checked> Selected road · <b style="color:#006230">● Start</b> <b style="color:#af1021">● End</b></label><label><input type="checkbox" id="showTif" disabled> Local survey image</label><input type="file" id="tif" accept=".tif,.tiff" title="Open local GeoTIFF"><div id="checks"></div></div><hr><h3>Sections</h3><div id="sections"></div><hr><h3 id="count">Roads</h3><select id="layers" hidden></select><input id="search" placeholder="Find road or ID"><div id="roads"></div></aside>
+<div id="map"><div id="tools"><select id="base" aria-label="Basemap"><option value="hybrid">Satellite hybrid · 2024</option><option value="free">OpenFreeMap</option><option value="osm" selected>OpenStreetMap</option><option value="none">Roads only</option></select> <button id="retry">Retry</button> <small id="mapStatus" role="status"></small> <button id="draw" class="primary" disabled>＋ Add road</button> <button hidden id="backPoint">Undo point</button> <button id="fit">Fit section</button> <button id="snap" aria-pressed="true" title="Snap to visible road ends, points, vertices and edges">Snap on</button></div>
+<div id="step" hidden><strong id="prompt"></strong><div><button id="reversePoint">Undo point</button><button id="trimStart">Trim to start</button><button id="trimEnd">Trim to end</button><button id="applyCut">Delete red portion</button> <button id="stopEdit">Cancel</button></div></div></div>
+<dialog id="direction"><h2 id="directionTitle"></h2><p>The green Start and red End will switch places. The road length and ID stay the same.</p><p>Leave the boxes unchecked if the register is correct and only the line was drawn backwards.</p><div id="pairOptions"></div><footer><button id="cancelDirection">Cancel</button> <button id="applyDirection" class="primary">Reverse direction</button></footer></dialog><dialog id="compare"><h2>Merge two roads</h2><p id="joinInfo"></p><div class="scroll"><table><thead><tr><th>Attribute</th><th>Selected road</th><th>Second road</th></tr></thead><tbody id="records"></tbody></table></div><footer><button id="stopMerge">Cancel</button> <button class="primary" id="keepA"></button> <button class="primary" id="keepB"></button></footer></dialog>
+<aside><button id="undo" disabled>↶ Undo edit</button><form id="officerBox" hidden autocomplete="off"><h3>Section contact</h3><label>Responsible officer name<input required maxlength="120" id="officerName" readonly></label><label>Phone number<input type="tel" required inputmode="numeric" maxlength="10" pattern="[0-9]{10}" id="officerPhone" readonly></label><button id="officerSave" class="primary" hidden>Save officer details</button><small role="status" id="officerStatus"></small></form><h3 style="margin-top:14px">Road attributes</h3><div id="note" role="status">Choose a section .gpkg or a ZIP of sections. The filename identifies the section.</div>
+<div id="details" hidden><b id="lengthText"></b><p>Drag a vertex to move it. Drag a segment to add a vertex. Alt-click a vertex to remove it. For a continuous merge, snap to the Endpoint marker.</p>
+<div id="directionTools"><button id="reverse" class="primary">⇄ Reverse direction</button> <button id="fitRoad">Fit road</button></div><div id="operations"><button id="extend">Extend</button><button id="cut">Cut</button><button id="merge">Merge</button></div> <button id="reset">Reset road</button><div id="form"></div></div>
+<p id="help">Local drafts stay in this tab. Download your work before closing. Open your private KHRI link for online editing.</p></aside></main>
+<dialog id="login"><form method="dialog"><h2>Shared workspace</h2><label><input id="url" type="hidden" value="https://khri-road-sections.itzarunrnath.chatgpt.site"></label><label>Admin or section key<input type="password" id="key" required></label><button class="primary">Connect</button> <button type="button" onclick="this.closest('dialog').close()">Cancel</button></form></dialog>
+<dialog id="newroad"><form id="insert"><h2>New road</h2><p>Enter the road name and available attributes. Check the section and chainages before adding.</p><div id="attrs"></div><footer><div id="issue" role="alert"></div><button class="primary">Add to Roads</button> <button type="button" id="discard">Discard</button></footer></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ol@10.6.1/dist/ol.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.15.0/dist/proj4.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@sqlite.org/sqlite-wasm@3.49.1-build1/sqlite-wasm/jswasm/sqlite3.js"></script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id),note=t=>$('note').textContent=t,quote=s=>'"'+s.replaceAll('"','""')+'"'
+const guard=fn=>async(...args)=>{try{await fn(...args)}catch(e){note(e.message);console.error(e)}}
+const items=new Map(), source=new ol.source.Vector(),selected=new ol.Collection(), wkb=new ol.format.WKB({hex:false,ewkb:false})
+for(let z of [43,44])proj4.defs('EPSG:326'+z,'+proj=utm +zone='+z+' +datum=WGS84 +units=m +no_defs')
+ol.proj.proj4.register(proj4)
+const line=color=>new ol.style.Style({stroke:new ol.style.Stroke({color,width:4})})
+const blue=line('#1160bf'),orange=line('#f65e14')
+const vector=new ol.layer.Vector({source,style:f=>f===road?orange:blue})
+const osm=new ol.source.OSM({maxZoom:19}),streets=new ol.layer.Tile({source:osm,visible:false})
+const styles=new Map()
+function baseStyle(f,res){
+ const layer=f.get('layer'),cls=f.get('class'),label=f.get('name:en')||f.get('name')
+ const key=layer+'|'+cls+'|'+Math.floor(Math.log2(res))
+ if($('base').value==='hybrid'&&!['place','transportation_name'].includes(layer))return; if(layer==='place'||layer==='transportation_name'){if(!$('labels').checked)return
+ const street=layer==='transportation_name'
+ if(!label||(street?res>4:res>70&&!['city','town'].includes(cls)))return
+ return new ol.style.Style({text:new ol.style.Text({text:label,placement:street?'line':'point',font:street?'11px sans-serif':'bold 13px sans-serif',fill:new ol.style.Fill({color:'#394958'}),stroke:new ol.style.Stroke({color:'white',width:3})}),zIndex:street?7:8})
+ }
+ if(styles.has(key))return styles.get(key)
+ let style
+ if(layer==='transportation'||layer==='waterway'){
+ const major=['motorway','trunk','primary','secondary'].includes(cls)
+ style=new ol.style.Style({stroke:new ol.style.Stroke({color:layer==='waterway'?'#86c9e2':major?'#e5a452':'#a9b1b5',width:major?3:res<3?1.8:1}),zIndex:major?5:4})
+ }else{
+ const color=({water:'#a7d8ee',landcover:'#cde5c6',park:'#d1eac9',building:'#d5cfc7'})[layer]
+ if(color)style=new ol.style.Style({fill:new ol.style.Fill({color}),zIndex:layer==='water'?2:1})
+ }
+ styles.set(key,style);return style
+}
+const free=new ol.layer.VectorTile({style:baseStyle,declutter:true})
+const map=new ol.Map({target:'map',layers:[free,streets,vector],view:new ol.View({center:ol.proj.fromLonLat([76.95,8.52]),zoom:11})})
+let attempt=0
+async function basemap(mode,tried=[]){
+ const seq=++attempt,select=$('base'),msg=$('mapStatus')
+ if($('baseOn').checked)select.value=mode; satellite.setVisible(mode==='hybrid');free.setVisible(mode==='free'||mode==='hybrid');free.changed();streets.setVisible(mode==='osm')
+ msg.textContent=mode==='hybrid'?'Sentinel-2 · 10 m · overview only':''
+ if(mode==='none')return
+ const failed=()=>{
+ if(seq!==attempt)return
+ const alt=mode==='free'?'osm':'free'
+ if(tried.includes(alt)){msg.textContent='Map unavailable · choose Retry';return}
+ basemap(alt,[mode]);msg.textContent='Switched basemap'
+ }
+ try{
+ if(mode!=='osm'&&!free.getSource()){
+ const response=await fetch('https://tiles.openfreemap.org/planet',{signal:AbortSignal.timeout(9000)})
+ const meta=await response.json()
+ if(seq!==attempt)return
+ free.setSource(new ol.source.VectorTile({format:new ol.format.MVT(),url:meta.tiles[0],maxZoom:14,attributions:'<a href="https://openfreemap.org/">OpenFreeMap</a> © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>'}))
+ }
+ if(mode==='hybrid'){satellite.getSource().refresh();return}const src=mode==='free'?free.getSource():osm
+ let errors=0
+ src.on('tileloaderror',()=>{if(++errors>=2)failed()})
+ src.on('tileloadend',()=>{errors=0;if(seq===attempt)msg.textContent=''})
+ src.refresh()
+ }catch{failed()}
+}
+$('base').onchange=e=>{$('baseOn').checked=true;basemap(e.target.value)}
+$('retry').onclick=()=>{$('baseOn').checked=true;basemap($('base').value==='none'?'osm':$('base').value)}
+const modify=new ol.interaction.Modify({features:selected})
+const snapMark=document.createElement('div')
+snapMark.className='snapMark'
+const indicator=new ol.Overlay({element:snapMark,positioning:'center-center',stopEvent:false})
+map.addOverlay(indicator)
+function clearSnap(){indicator.setPosition(undefined)}
+function targetNear(p,skip){
+ const resolution=map.getView().getResolution(),r=12*resolution
+ const extent=[p[0]-r,p[1]-r,p[0]+r,p[1]+r]
+ let best
+ function offer(q,label,rank,pixels){
+  const d=Math.hypot(p[0]-q[0],p[1]-q[1])/resolution
+  if(d<=pixels&&(!best||rank<best.rank||rank===best.rank&&d<best.d))best={q:q.slice(0,2),label,rank,d}
+ }
+ for(const layer of [vector,...overlays]){
+  if(!layer.getVisible())continue
+  const editable=layer===vector
+  for(const f of layer.getSource().getFeaturesInExtent(extent)){
+   if(f===skip)continue
+   const g=f.getGeometry(),type=g.getType()
+   if(type==='Point'||type==='MultiPoint'){
+    offer(g.getClosestPoint(p),'Point',1,9);continue
+   }
+   if(type!=='LineString'&&type!=='MultiLineString')continue
+   const flat=g.getFlatCoordinates(),stride=g.getStride()
+   let start=0
+   for(const end of type==='MultiLineString'?g.getEnds():[flat.length]){
+    for(let j=start;j<end;j+=stride){
+     if(Math.abs(flat[j]-p[0])>r||Math.abs(flat[j+1]-p[1])>r)continue
+     const tip=j===start||j===end-stride
+     offer([flat[j],flat[j+1]],tip?'Endpoint':'Vertex',tip?(editable?0:1):2,tip?12:9)
+    }
+    start=end
+   }
+   if(!best||best.rank===3)offer(g.getClosestPoint(p),'Edge',3,8)
+  }
+ }
+ return best
+}
+function snapEvent(e){
+ const drag=e.type==='pointerdrag'&&modify.getActive()&&road
+ const sketch=drawing||action?.pen
+ if(!current||busy||current.state==='Complete'||!vector.getVisible()||
+    (!sketch&&!drag)||!['pointerdown','pointermove','pointerdrag','pointerup'].includes(e.type)){
+  if(e.type!=='click'&&e.type!=='singleclick')clearSnap()
+  return true
+ }
+ const target=targetNear(e.coordinate,drag?road:null)
+ if(!target){clearSnap();return true}
+ e.coordinate=target.q
+ e.pixel=map.getPixelFromCoordinate(target.q)
+ snapMark.dataset.label=target.label
+ indicator.setPosition(target.q)
+ return true
+}
+const snap=new ol.interaction.Interaction({handleEvent:snapEvent})
+map.addInteraction(modify);map.addInteraction(snap)
+snap.setActive(true)
+map.getViewport().addEventListener('pointerleave',clearSnap)
+$('snap').onclick=()=>{
+ const on=!snap.getActive()
+ snap.setActive(on);clearSnap()
+ $('snap').textContent=on?'Snap on':'Snap off'
+ $('snap').setAttribute('aria-pressed',String(on))
+}
+
+let sql,db,current,road,table,geom,pk,crs,cols,features=[],api='',token='',admin=false,busy=false,historyList=[]
+const rows=(s,bind=[])=>db.exec({sql:s,bind,rowMode:'object',returnValue:'resultRows'})
+const decode=b=>wkb.readGeometry(b.slice(8+[0,32,48,48,64][(b[3]>>1)&7]))
+function open(bytes){
+ const d=new sql.oo1.DB(),c=sql.capi
+ if(bytes[18]===2||bytes[19]===2)throw Error('Close QGIS and export a standalone GeoPackage without WAL mode.')
+ const rc=c.sqlite3_deserialize(d.pointer,'main',sql.wasm.allocFromTypedArray(bytes),bytes.length,bytes.length,c.SQLITE_DESERIALIZE_FREEONCLOSE|c.SQLITE_DESERIALIZE_RESIZEABLE)
+ if(rc)throw Error('Cannot read GeoPackage')
+ d.exec('PRAGMA foreign_keys=ON')
+ for(const [i,n] of ['MinX','MinY','MaxX','MaxY'].entries())d.createFunction('ST_'+n,(_,b)=>b?decode(b).getExtent()[i]:null)
+ d.createFunction('ST_IsEmpty',(_,b)=>!b||b[3]&16?1:0)
+ return d
+}
+function layers(d){
+ const a=d.selectArrays("SELECT table_name,column_name,srs_id FROM gpkg_geometry_columns WHERE upper(geometry_type_name) IN ('LINESTRING','MULTILINESTRING','GEOMETRY')")
+ if(!a.length)throw Error('No line layer found')
+ return a
+}
+function button(parent,text,fn,active=false){
+ const b=document.createElement('button');b.textContent=text;b.onclick=guard(fn);if(active)b.className='active';$(parent).append(b)
+}
+const satellite=new ol.layer.Tile({visible:false,source:new ol.source.XYZ({
+ url:'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',maxZoom:13,
+ attributions:'<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024) · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>'
+})})
+satellite.getSource().on('tileloaderror',()=>{if(satellite.getVisible())$('mapStatus').textContent='Satellite unavailable · Retry'})
+map.getLayers().insertAt(0,satellite)
+let tif,overlays=[],drawing=null
+$('tif').onchange=guard(async e=>{
+ const file=e.target.files[0];if(!file)return
+ const src=new ol.source.GeoTIFF({sources:[{blob:file}],convertToRGB:'auto'})
+ const view=await src.getView()
+ if(!view.projection||!ol.proj.get(view.projection))throw Error('Unsupported image CRS')
+ const layer=new ol.layer.WebGLTile({source:src,zIndex:1})
+ if(tif)map.removeLayer(tif)
+ tif=layer;map.addLayer(layer);$('showTif').disabled=false;$('showTif').checked=true
+ fit(ol.proj.transformExtent(view.extent,view.projection,'EPSG:3857'))
+ note('Local survey image loaded. It stays on this device.')
+})
+$('showTif').onchange=e=>tif?.setVisible(e.target.checked)
+$('labels').onchange=()=>free.changed()
+$('baseOn').onchange=()=>basemap($('baseOn').checked?$('base').value:'none')
+vector.setZIndex(10)
+// Endpoint symbols are derived from the road geometry, never stored in the GeoPackage.
+const focusEnds=[]
+for(const start of [true,false]){
+ const color=start?'#007944':'#c61830'
+ const geometry=f=>{
+ const line=f.getGeometry()
+ return new ol.geom.Point((start?line.getFirstCoordinate():line.getLastCoordinate()).slice(0,2))
+ }
+ const halo=new ol.style.Style({geometry,zIndex:1,image:new ol.style.Circle({radius:17,fill:new ol.style.Fill({color:start?'#00bb6955':'#ff284855'}),stroke:new ol.style.Stroke({color,width:2})})})
+ const dot=new ol.style.Style({geometry,zIndex:start?2:3,image:new ol.style.Circle({radius:start?11:9,fill:new ol.style.Fill({color}),stroke:new ol.style.Stroke({color:'white',width:3})})})
+ const badge=new ol.style.Style({geometry,zIndex:4,text:new ol.style.Text({text:start?'Start':'End',font:'bold 15px system-ui',offsetY:start?-34:34,padding:[4,9,4,9],fill:new ol.style.Fill({color:'#fff'}),backgroundFill:new ol.style.Fill({color}),backgroundStroke:new ol.style.Stroke({color:'#fff',width:2})})})
+ focusEnds.push(halo,dot,badge)
+}
+const focusLayer=new ol.layer.Vector({source,zIndex:16,style:f=>f===road?focusEnds:null})
+map.addLayer(focusLayer)
+function syncEnds(){focusLayer.setVisible($('roadEnds').checked&&vector.getVisible())}
+$('roadEnds').onchange=syncEnds
+vector.on('change:visible',syncEnds)
+
+function clearLayers(){clearSnap();
+ for(const l of overlays)map.removeLayer(l)
+ overlays=[];$('checks').replaceChildren()
+}
+function showLayers(){
+ clearLayers();vector.setVisible(true)
+ for(const {table_name:n,column_name:k,srs_id:s} of rows('SELECT * FROM gpkg_geometry_columns')){
+ let l=vector
+ if(n!==table){
+ const fs=[]
+ if(ol.proj.get('EPSG:'+s))for(const row of rows('SELECT '+quote(k)+' AS g FROM '+quote(n))){
+ if(!row.g||row.g[3]&16)continue
+ const g=decode(row.g).transform('EPSG:'+s,'EPSG:3857')
+ fs.push(new ol.Feature(g))
+ }
+ const color=['#9f30ca','#009874','#c43865','#5243d4'][overlays.length%4]
+ l=new ol.layer.Vector({source:new ol.source.Vector({features:fs}),zIndex:5,style:new ol.style.Style({stroke:new ol.style.Stroke({color,width:3,lineDash:[8,5]}),image:new ol.style.Circle({radius:5,fill:new ol.style.Fill({color}),stroke:new ol.style.Stroke({color:'white',width:2})})})})
+ overlays.push(l);map.addLayer(l)
+ }
+ const c=document.createElement('input'),label=document.createElement('label');c.type='checkbox';c.checked=true
+ c.onchange=()=>{clearSnap();l.setVisible(c.checked);if(l===vector){if(!c.checked){if(action)endTool();cancelDraw()};render()}}
+ label.append(c,' '+n+(l===vector?' · editing':''));$('checks').append(label)
+ }
+}
+function cancelDraw(){clearSnap();
+ if(drawing){map.removeInteraction(drawing);drawing=null}
+ $('draw').textContent='＋ Add road';$('backPoint').hidden=true;render()
+}
+$('backPoint').onclick=()=>drawing?.removeLastPoint()
+$('draw').onclick=guard(()=>{
+ if(drawing){cancelDraw();note('Drawing cancelled.');return}
+ if(!current||current.state==='Complete'||busy||!vector.getVisible())return
+ if(table.toLowerCase()!=='roads')throw Error('Choose Roads as the editing layer first.')
+ drawing=new ol.interaction.Draw({type:'LineString',stopClick:true})
+ map.removeInteraction(snap);map.addInteraction(drawing);map.addInteraction(snap)
+ drawing.once('drawend',guard(e=>{cancelDraw();prepareRoad(e.feature.getGeometry())}))
+ $('draw').textContent='Cancel drawing';$('backPoint').hidden=false
+ note('Click the start, bends and end. Double-click the final point. Escape cancels.');render()
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawing)cancelDraw()})
+let draftLine
+function prepareRoad(line){
+ const native=line.clone().transform('EPSG:3857',crs)
+ if(!native.getLength()||!native.getExtent().every(Number.isFinite))throw Error('Draw a line with at least two distinct points.')
+ const multi=rows('SELECT geometry_type_name AS t FROM gpkg_geometry_columns WHERE table_name=?',[table])[0].t.toUpperCase()==='MULTILINESTRING'
+ draftLine=multi?new ol.geom.MultiLineString([native.getCoordinates()]):native
+ $('attrs').replaceChildren()
+ const km=/^EPSG:3264[34]$/.test(crs)?native.getLength()/1000:ol.sphere.getLength(line)/1000
+ const defaults={division:features[0]?.row.division,section:features[0]?.row.section,digital_length_km:+km.toFixed(9),check_required:'Yes'}
+ for(const c of visibleColumns()){
+ const k=c.name;if(c.pk||k===geom||/blob/i.test(c.type))continue
+ const l=document.createElement('label'),el=document.createElement('input')
+ l.textContent=k;el.dataset.field=k;el.value=defaults[k]??'';el.required=!!c.notnull&&c.dflt_value==null
+ if(/INT|REAL|FLOAT|DOUBLE|NUMERIC/i.test(c.type)){el.type='number';el.step=/INT/i.test(c.type)?'1':'any'}
+ if(k==='digital_length_km')el.readOnly=true
+ l.append(el);$('attrs').append(l)
+ }
+ $('issue').textContent='';$('newroad').showModal()
+}
+$('discard').onclick=()=>$('newroad').close()
+$('insert').onsubmit=e=>{
+ e.preventDefault()
+ try{
+ if(busy||current.state==='Complete')throw Error('Section locked')
+ const fields=Object.create(null)
+ for(const el of $('attrs').querySelectorAll('input'))if(el.value.trim())fields[el.dataset.field]=el.type==='number'?Number(el.value):el.value.trim()
+ if(!fields.road_name_ce&&!fields.road_name_proposed&&!fields.road_name&&!fields.name)throw Error('Enter a road name or proposed name.')
+ const raw=new Uint8Array(wkb.writeGeometry(draftLine)),b=new Uint8Array(8+raw.length)
+ b.set([71,80,0,1]);new DataView(b.buffer).setInt32(4,Number(crs.split(':')[1]),true);b.set(raw,8);fields[geom]=b
+ const keys=Object.keys(fields),ext=draftLine.getExtent(),pre=checkpoint();let id
+ db.transaction(()=>{
+ rows('INSERT INTO '+quote(table)+' ('+keys.map(quote).join(',')+') VALUES ('+keys.map(()=>'?').join(',')+')',Object.values(fields))
+ id=db.selectValue('SELECT last_insert_rowid()')
+ rows("UPDATE gpkg_contents SET min_x=min(ifnull(min_x,?),?),min_y=min(ifnull(min_y,?),?),max_x=max(ifnull(max_x,?),?),max_y=max(ifnull(max_y,?),?),last_change=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE table_name=?",[...ext.flatMap(x=>[x,x]),table])
+ })
+ remember(pre);$('newroad').close();dirty();loadLayer(+$('layers').value);choose(features.find(f=>f.row[pk]===id),true)
+ note('Road added. Use Save draft to keep your changes.')
+ }catch(err){$('issue').textContent=err.message}
+}
+
+basemap('osm')
+// Undo records are local to the open section and never replace its server revision.
+let action=null,previousShape
+const hints=new ol.source.Vector(),helper=new ol.layer.Vector({source:hints,zIndex:20})
+map.addLayer(helper)
+function checkpoint(){
+ return {bytes:sql.capi.sqlite3_js_db_export(db.pointer),idx:+$('layers').value,id:road?.row[pk]}
+}
+function remember(p){
+ historyList.push(p)
+ while(historyList.length>20||historyList.length>1&&historyList.reduce((n,x)=>n+x.bytes.length,0)>32000000)historyList.shift()
+}
+function restoreView(id){
+ const v=map.getView(),center=v.getCenter(),zoom=v.getZoom(),vis=[...$('checks').querySelectorAll('input')].map(c=>c.checked)
+ loadLayer(+$('layers').value)
+ const f=features.find(f=>f.row[pk]===id)
+ if(f)choose(f)
+ v.setCenter(center);v.setZoom(zoom)
+ ;[...$('checks').querySelectorAll('input')].forEach((c,i)=>{if(vis[i]===false)c.click()})
+}
+function undoEdit(){
+ if(busy||!current||current.state==='Complete'||action||drawing||!historyList.length)return
+ const p=historyList.at(-1),d=open(p.bytes)
+ db.close();db=d;historyList.pop();$('layers').value=p.idx;restoreView(p.id);dirty()
+ note('Edit undone. Save your draft to keep this version.')
+}
+$('undo').onclick=guard(undoEdit)
+function partsOf(f){
+ const g=f.getGeometry()
+ return g.getType()==='MultiLineString'?g.getCoordinates():[g.getCoordinates()]
+}
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const clean=cs=>cs.filter((p,i)=>!i||distance(p,cs[i-1])>1e-7)
+function geometryOf(f,parts){
+ const lines=parts.map(clean).filter(cs=>cs.length>=2)
+ if(!lines.length)throw Error('Keep at least one portion of the road.')
+ if(f.getGeometry().getType()==='MultiLineString')return new ol.geom.MultiLineString(lines)
+ if(lines.length!==1)throw Error('This layer only supports single lines. Trim an end or join touching lines.')
+ return new ol.geom.LineString(lines[0])
+}
+function showHint(g,color='#008367'){
+ const f=new ol.Feature(g)
+ f.setStyle(new ol.style.Style({image:new ol.style.Circle({radius:7,fill:new ol.style.Fill({color}),stroke:new ol.style.Stroke({color:'#fff',width:2})}),stroke:new ol.style.Stroke({color,width:7})}))
+ hints.addFeature(f)
+}
+function endTool(){clearSnap();
+ if(action?.pen)map.removeInteraction(action.pen)
+ action=null;hints.clear()
+ if($('compare').open)$('compare').close()
+ $('step').hidden=true;render()
+}
+function message(t){$('prompt').textContent=t;note(t)}
+function begin(mode){
+ if(action||drawing||!road||busy||current.state==='Complete'||!vector.getVisible())return
+ action={mode,parts:partsOf(road)}
+ $('step').hidden=false
+ for(const k of ['applyCut','reversePoint','trimStart','trimEnd'])$(k).hidden=true
+ if(mode==='extend'){
+ for(const a of action.parts)for(const p of [a[0],a.at(-1)])showHint(new ol.geom.Point(p))
+ message('Click a green endpoint to extend this road.')
+ }else if(mode==='cut'){
+ message('Click the first cut point on the selected road.')
+ }else message('Choose a second road on the map or in the road list.')
+ render()
+}
+for(const id of ['extend','cut','merge'])$(id).onclick=guard(()=>begin(id))
+$('stopEdit').onclick=()=>{endTool();note('Cancelled. No changes made.')}
+$('compare').oncancel=e=>{e.preventDefault();endTool()}
+$('stopMerge').onclick=endTool
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&action)endTool()
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select,dialog')){
+ e.preventDefault()
+ if(action?.pen)$('reversePoint').click()
+ else if(drawing)drawing.removeLastPoint()
+ else if(action)endTool()
+ else undoEdit()
+ }
+})
+function locate(p,ends=false){
+ let best={d:Infinity}
+ action.parts.forEach((cs,i)=>{
+ if(action.first&&i!==action.first.i)return
+ function consider(q,j){const d=distance(p,q);if(d<best.d)best={q,i,j,d}}
+ if(ends){consider(cs[0],0);consider(cs.at(-1),cs.length-1);return}
+ for(let j=1;j<cs.length;j++){
+ const [x,y]=cs[j-1],dx=cs[j][0]-x,dy=cs[j][1]-y
+ const t=Math.max(0,Math.min(1,((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy||1)))
+ consider([x+t*dx,y+t*dy],j-1+t)
+ }
+ })
+ if(best.d>map.getView().getResolution()*14)throw Error(ends?'Select a marked endpoint.':'Click closer to the same road part.')
+ return best
+}
+function editParts(parts){
+ const g=geometryOf(road,parts),old=road.getGeometry()
+ road.setGeometry(g)
+ try{shape(old)}finally{endTool()}
+ note('Alignment updated. Check junctions and chainages, then save your draft.')
+}
+function startPen(p){
+ const hit=locate(p,true),a=action
+ const pen=a.pen=new ol.interaction.Draw({type:'LineString',stopClick:true})
+ hints.clear();showHint(new ol.geom.Point(hit.q))
+ map.removeInteraction(snap);map.addInteraction(pen);map.addInteraction(snap)
+ pen.once('drawend',guard(e=>{
+ if(action!==a)return
+ const extra=clean(e.feature.getGeometry().getCoordinates())
+ if(extra.length<2||distance(extra[0],hit.q)>0.001){endTool();throw Error('Extension cancelled. Start again at the endpoint.')}
+ const original=a.parts[hit.i]
+ a.parts[hit.i]=hit.j===0?[...extra.reverse().slice(0,-1),...original]:[...original,...extra.slice(1)]
+ editParts(a.parts)
+ }))
+ pen.appendCoordinates([hit.q])
+ $('reversePoint').hidden=false
+ $('reversePoint').onclick=()=>{pen.removeLastPoint();if(!pen.getOverlay().getSource().getFeatures().length)pen.appendCoordinates([hit.q])}
+ message('Click to add bends. Double-click the new endpoint to finish.')
+}
+function cutAt(p){
+ const h=locate(p)
+ if(!action.first){
+ action.first=h;showHint(new ol.geom.Point(h.q))
+ $('trimStart').hidden=$('trimEnd').hidden=false
+ message('Choose another point on this part, or trim from here to an end.')
+ return
+ }
+ previewCut(action.first,h)
+}
+function previewCut(a,b){
+ if(a.j>b.j)[a,b]=[b,a]
+ const cs=action.parts[a.i],inside=cs.filter((_,i)=>i>a.j&&i<b.j)
+ const remove=clean([a.q,...inside,b.q])
+ if(remove.length<2)throw Error('Choose two different points.')
+ const left=clean([...cs.filter((_,i)=>i<a.j),a.q]),right=clean([b.q,...cs.filter((_,i)=>i>b.j)])
+ const parts=action.parts.slice()
+ parts.splice(a.i,1,...[left,right].filter(c=>c.length>1))
+ geometryOf(road,parts)
+ action.result=parts;hints.clear()
+ const g=new ol.geom.LineString(remove)
+ showHint(g,'#d51b40')
+ for(const h of [a,b])showHint(new ol.geom.Point(h.q),'#d51b40')
+ $('applyCut').hidden=false;$('trimStart').hidden=$('trimEnd').hidden=true
+ message('Delete the red portion ('+Math.round(ol.sphere.getLength(g))+' m)? Remaining parts keep the same road ID.')
+}
+for(const k of ['trimStart','trimEnd'])$(k).onclick=guard(()=>{
+ const a=action.first,cs=action.parts[a.i],j=k==='trimStart'?0:cs.length-1
+ previewCut(a,{i:a.i,j,q:cs[j]})
+})
+$('applyCut').onclick=guard(()=>editParts(action.result))
+function joinParts(a,b){
+ const left=partsOf(a),right=partsOf(b)
+ for(let i=0;i<left.length;i++)for(let j=0;j<right.length;j++){
+ const x=left[i],y=right[j]
+ for(const front of [false,true])for(const reverse of [false,true]){
+ const z=reverse?y.slice().reverse():y
+ if(distance(front?x[0]:x.at(-1),front?z.at(-1):z[0])>1e-6)continue
+ left[i]=front?[...z.slice(0,-1),...x]:[...x,...z.slice(1)]
+ right.splice(j,1);return {parts:left.concat(right),joined:true}
+ }
+ }
+ return {parts:left.concat(right),joined:false}
+}
+function compareRoads(f){
+ if(!f||f===road){message('Select a different road.');return}
+ action.other=f
+ const result=joinParts(road,f)
+ geometryOf(road,result.parts)
+ showHint(f.getGeometry(),'#008367')
+ $('joinInfo').textContent=(result.joined?'Shared endpoints will be joined.':'No shared endpoint. The roads will remain separate parts of one feature. No connecting segment will be drawn.')+' Choose the ID and attributes to retain. The other record will be removed. Digital length and length checks will be recalculated.'
+ $('records').replaceChildren()
+ for(const c of visibleColumns()){
+ if(c.name===geom)continue
+ const tr=document.createElement('tr')
+ const values=[road.row[c.name],f.row[c.name]]
+ if(values[0]!==values[1])tr.className='different'
+ for(const v of [c.name,...values]){
+ const td=document.createElement('td');td.textContent=v??'—';tr.append(td)
+ }
+ $('records').append(tr)
+ }
+ $('keepA').textContent='Keep #'+road.row[pk];$('keepB').textContent='Keep #'+f.row[pk]
+ $('compare').showModal()
+}
+function mergeWith(keep){
+ const drop=keep===road?action.other:road
+ const g=geometryOf(keep,joinParts(keep,drop).parts)
+ const old=keep.getGeometry(),prior=road
+ road=keep;keep.setGeometry(g)
+ try{shape(old,drop)}catch(e){road=prior;endTool();throw e}
+ endTool();restoreView(keep.row[pk])
+ note('Merged into #'+keep.row[pk]+'. Review junctions and chainages. Undo restores both records.')
+}
+$('keepA').onclick=guard(()=>mergeWith(road))
+$('keepB').onclick=guard(()=>mergeWith(action.other))
+
+function visibleColumns(){
+ const first=cols.findIndex(c=>/^length_delta(?:_|$)/i.test(c.name))
+ const last=cols.findIndex(c=>c.name.toLowerCase()==='recheck')
+ return cols.filter((c,i)=>!(/^(responsible_officer(_name)?|officer_phone|phone_number)$/i.test(c.name))&&(first<0||i<first||(last>=first&&i>last)))
+}
+async function showOfficer(section){
+ const box=$('officerBox'),name=$('officerName'),phone=$('officerPhone'),status=$('officerStatus')
+ box.hidden=!section||!api
+ name.value=phone.value=''
+ $('officerSave').hidden=true
+ name.readOnly=phone.readOnly=true
+ if(box.hidden)return
+ status.textContent='Loading contact…'
+ try{
+ const record=await (await request('/'+section.id+'?officer=1')).json()
+ if(current!==section)return
+ name.value=record.name;phone.value=record.phone
+ name.readOnly=phone.readOnly=!admin
+ $('officerSave').hidden=!admin
+ $('officerSave').disabled=false
+ status.textContent=admin?'Applies to all roads in this section.':'Managed by KHRI'
+ box.onsubmit=async e=>{
+ e.preventDefault()
+ if(!admin||current!==section)return
+ const payload={name:name.value.trim(),phone:phone.value.trim(),version:record.version}
+ $('officerSave').disabled=true
+ name.readOnly=phone.readOnly=true
+ try{
+ const saved=await (await request('/'+section.id+'?officer=1',JSON.stringify(payload))).json()
+ if(current!==section)return
+ Object.assign(record,saved)
+ name.value=saved.name;phone.value=saved.phone
+ status.textContent='Officer details saved.'
+ }catch(err){if(current===section)status.textContent=err.message}
+ finally{if(current===section){$('officerSave').disabled=false;name.readOnly=phone.readOnly=false}}
+ }
+ }catch{if(current===section)status.textContent='Contact unavailable. Refresh sections to retry.'}
+}
+
+function render(){
+ $('sections').replaceChildren()
+ for(const x of items.values())button('sections',x.name+' · '+(x.dirty?'Unsaved':x.state),()=>activate(x),x===current)
+ $('info').textContent=(api?admin?'KHRI admin':'Section editor':'Local only')+' · '+items.size+' sections'
+ const lock=!current||busy||current.state==='Complete'
+ for(const id of ['save','finish','undo','reset'])$(id).disabled=lock
+ $('finish').disabled=busy||!current||(lock&&!admin&&!!api)
+ $('finish').textContent=current?.state==='Complete'?'Reopen section':'Mark complete'
+ $('download').disabled=!current||busy
+ $('link').hidden=!admin||!current?.key
+ $('refresh').hidden=!api
+ $('upload').hidden=!!api&&!admin
+ modify.setActive(!lock&&!drawing&&!action&&vector.getVisible())
+ for(const k of ['cut','merge','extend','reverse'])$(k).disabled=lock||!!drawing||!!action||!road||!vector.getVisible()
+ $('undo').disabled=lock||!!action||!!drawing||!historyList.length
+ $('reset').disabled=lock||!!action||!!drawing
+ $('draw').disabled=!!action||lock||!vector.getVisible()||table?.toLowerCase()!=='roads'
+ if(action||drawing){for(const id of ['save','finish','layers','refresh','files','download','bulk'])$(id).disabled=true}
+ else for(const id of ['layers','refresh','files','bulk'])$(id).disabled=false
+ for(const el of $('form').children)el.lastChild.disabled=lock||!!action||!!drawing
+}
+function dirty(){current.dirty=true;render()}
+function snapshot(){if(db&&current)current.bytes=sql.capi.sqlite3_js_db_export(db.pointer)}
+async function activate(x){if(action||drawing)return;
+ if(busy)return
+ if(x===current)return
+ snapshot()
+ if(api&&!x.bytes){
+ busy=true;render();try{
+ const r=await request('/'+x.id);x.bytes=new Uint8Array(await r.arrayBuffer());x.rev=+r.headers.get('X-Version');x.state=r.headers.get('X-State')
+ }finally{busy=false;render()}
+ }
+ const d=open(x.bytes),ls=layers(d)
+ historyList=[];db?.close();db=d;current=x;x.layers=ls;showOfficer(x)
+ $('layers').replaceChildren(...ls.map(([n],i)=>new Option(n,i)));$('layers').hidden=ls.length<2
+ render();loadLayer(0)
+}
+function loadLayer(i){
+ selected.clear();source.clear();road=null;features=[];$('details').hidden=true;$('form').replaceChildren();$('search').value='';list()
+ let sr;[table,geom,sr]=current.layers[i];crs='EPSG:'+sr
+ if(!ol.proj.get(crs))throw Error('Unsupported CRS '+crs)
+ cols=rows('pragma table_info('+quote(table)+')');pk=cols.find(c=>c.pk)?.name
+ if(!pk)throw Error('Missing feature ID')
+ for(const r of rows('SELECT * FROM '+quote(table))){
+ if(!r[geom]||r[geom][3]&16)continue
+ const g=decode(r[geom]);if(!['LineString','MultiLineString'].includes(g.getType()))continue
+ if(g.getLayout()!=='XY')throw Error('Export a 2D line layer first')
+ const f=new ol.Feature(g.transform(crs,'EPSG:3857'));f.row=r;f.initial=f.getGeometry().clone();f.original={...r};features.push(f)
+ }
+ source.addFeatures(features);showLayers();render();list();fit();note(crs+' · Select a road on the map or in the list.')
+}
+$('layers').onchange=guard(()=>loadLayer(+$('layers').value))
+function list(){
+ $('roads').replaceChildren();$('count').textContent=features.length+' roads'
+ for(const f of features){
+ const k=Object.keys(f.row).find(k=>/^(road[ _]?name|name|name_of_road)$/i.test(k))
+ const label='#'+f.row[pk]+'  '+(f.row.road_name_ce||f.row.road_name_proposed||f.row[k]||'Road')
+ if([label,f.row.road_name_proposed,f.row.price_asset_id,f.row.start_junction,f.row.end_junction].join(' ').toLowerCase().includes($('search').value.toLowerCase()))button('roads',label,()=>choose(f,true),road===f)
+ }
+}
+$('search').oninput=list
+function fit(ext=source.getExtent()){if(!ol.extent.isEmpty(ext))map.getView().fit(ext,{padding:[55,35,35,35],maxZoom:19})}
+$('fit').onclick=()=>fit()
+map.on('singleclick',guard(e=>{if(drawing)return;
+ if(action?.mode==='extend'){if(!action.pen)startPen(e.coordinate);return}
+ if(action?.mode==='cut'){if(!action.result)cutAt(e.coordinate);return}
+ const f=map.forEachFeatureAtPixel(e.pixel,f=>f,{layerFilter:l=>l===vector,hitTolerance:6});if(f&&f!==road)choose(f)
+ else if(!f&&!action&&road&&!busy){
+ selected.clear();road=null;vector.changed();focusLayer.changed()
+ $('details').hidden=true;$('form').replaceChildren();list();render()
+ note('Select a road to show its Start and End.')
+ }
+}))
+function measure(){
+ if(/^EPSG:3264[34]$/.test(crs))return road.getGeometry().clone().transform('EPSG:3857',crs).getLength()/1000
+ return ol.sphere.getLength(road.getGeometry())/1000}
+function choose(f,zoom=false){if(drawing)return;
+ if(action){if(action.mode==='merge')compareRoads(f);return}
+ selected.clear();selected.push(f);road=f;vector.changed();focusLayer.changed();if(zoom)fitSelected()
+ $('details').hidden=false;$('form').replaceChildren();list()
+ note('Road #'+f.row[pk]+' · '+table)
+ $('lengthText').textContent=measure().toFixed(3)+' km · map length'
+ for(const c of visibleColumns()){
+ const k=c.name,v=f.row[k];if(c.pk||k===geom||v instanceof Uint8Array||/blob/i.test(c.type))continue
+ const label=document.createElement('label'),el=document.createElement('textarea');el.dataset.field=k;el.rows=1;label.textContent=k;el.value=v??'';el.placeholder=v===null?'NULL':''
+ el.onchange=guard(()=>{try{
+ const a=el.value
+ if(a!==''&&/INT|REAL|FLOAT|DOUBLE|NUMERIC/i.test(c.type)&&(!Number.isFinite(+a)||(/INT/i.test(c.type)&&!Number.isSafeInteger(+a))))throw Error('Invalid numeric value for '+k)
+ update({[k]:a===''&&!c.notnull?null:a});list()
+ }catch(e){el.value=f.row[k]??'';throw e}})
+ label.append(el);$('form').append(label)
+ }
+ render()
+}
+function reverseLine(g){
+ const cs=g.getCoordinates()
+ if(g.getType()==='LineString')return new ol.geom.LineString(cs.reverse())
+ if(g.getType()==='MultiLineString')return new ol.geom.MultiLineString(cs.reverse().map(part=>part.reverse()))
+ throw Error('Select a line feature.')
+}
+const fieldPairs=[['start_junction','end_junction','junctions'],['start_chainage_m','end_chainage_m','chainages']]
+$('reverse').onclick=guard(()=>{
+ if(!road||busy||action||drawing||current.state==='Complete')return
+ $('directionTitle').textContent='Reverse road #'+road.row[pk]+'?'
+ $('pairOptions').replaceChildren()
+ for(const [a,b,title] of fieldPairs){
+ if(!Object.hasOwn(road.row,a)||!Object.hasOwn(road.row,b))continue
+ const label=document.createElement('label'),box=document.createElement('input')
+ box.type='checkbox';box.value=title
+ label.append(box,' Swap '+title+' ('+(road.row[a]??'—')+' ↔ '+(road.row[b]??'—')+')')
+ $('pairOptions').append(label)
+ }
+ $('direction').showModal()
+})
+$('cancelDirection').onclick=()=>$('direction').close()
+$('applyDirection').onclick=guard(()=>{
+ if(!road||busy||action||drawing||current.state==='Complete')return
+ const original=road.row[geom],native=reverseLine(decode(original))
+ const header=8+[0,32,48,48,64][(original[3]>>1)&7]
+ const raw=new Uint8Array(wkb.writeGeometry(native)),bytes=new Uint8Array(header+raw.length)
+ bytes.set(original.slice(0,header));bytes.set(raw,header)
+ const changes={[geom]:bytes},swapped=[]
+ for(const [a,b,title] of fieldPairs){
+ if(!$('pairOptions').querySelector('input[value="'+title+'"]:checked'))continue
+ changes[a]=road.row[b];changes[b]=road.row[a];swapped.push(title)
+ }
+ const display=native.transform(crs,'EPSG:3857')
+ $('direction').close()
+ update(changes)
+ road.setGeometry(display)
+ choose(road);clearSnap()
+ note('Direction reversed. '+(swapped.length?'Swapped '+swapped.join(' and ')+'. ':'Attributes unchanged. ')+'Save draft to keep this change.')
+})
+function fitSelected(){
+ if(!road)return
+ const size=map.getSize()
+ const top=Math.min($('tools').offsetHeight+46,size[1]*0.42)
+ map.getView().fit(road.getGeometry().getExtent(),{padding:[top,60,50,60],maxZoom:19})
+}
+$('fitRoad').onclick=fitSelected
+
+function update(changes,drop){
+ if(current.state==='Complete'||busy)throw Error('Section locked')
+ const keys=Object.keys(changes),pre=checkpoint()
+ db.transaction(()=>{
+ if(drop){
+ rows('DELETE FROM '+quote(table)+' WHERE '+quote(pk)+'=?',[drop.row[pk]])
+ if(db.changes()!==1)throw Error('Merge cancelled. The other record was unavailable.')
+ }
+ rows('UPDATE '+quote(table)+' SET '+keys.map(k=>quote(k)+'=?').join(',')+' WHERE '+quote(pk)+'=?',[...Object.values(changes),road.row[pk]])
+ if(db.changes()!==1)throw Error('Update failed')
+ rows("UPDATE gpkg_contents SET last_change=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE table_name=?",[table])
+ if(geom in changes){
+ const e=ol.extent.createEmpty()
+ for(const f of features)if(f!==drop)ol.extent.extend(e,f.getGeometry().clone().transform('EPSG:3857',crs).getExtent())
+ rows('UPDATE gpkg_contents SET min_x=?,min_y=?,max_x=?,max_y=? WHERE table_name=?',[...e,table])
+ }
+ })
+ remember(pre);Object.assign(road.row,changes);dirty();note('Changes applied. Save a draft or download.')
+}
+function shape(previous,drop){
+ try{
+ const g=road.getGeometry().clone().transform('EPSG:3857',crs)
+ if(!measure()||!g.getExtent().every(Number.isFinite))throw Error('Invalid line')
+ const raw=new Uint8Array(wkb.writeGeometry(g)),b=new Uint8Array(8+raw.length)
+ b.set(road.row[geom].slice(0,8));b[3]&=1;b.set(raw,8)
+ const changes={[geom]:b}
+ if('digital_length_km' in road.row && /^EPSG:3264[34]$/.test(crs)){
+ const km=measure(),ref=road.row.corrected_length_km
+ changes.digital_length_km=+km.toFixed(9)
+ if(ref>0){
+ const delta=(km-ref)*1000
+ if('length_delta_m' in road.row)changes.length_delta_m=+delta.toFixed(3)
+ if('length_delta_pct' in road.row)changes.length_delta_pct=+(delta/(10*ref)).toFixed(3)
+ if(road.row.tolerance_m>0&&'length_check' in road.row)changes.length_check=Math.abs(delta)<=road.row.tolerance_m?'Within':'Outside'
+ }
+ }
+ update(changes,drop)
+ for(const el of $('form').querySelectorAll('textarea'))if(Object.hasOwn(changes,el.dataset.field))el.value=changes[el.dataset.field]
+ $('lengthText').textContent=measure().toFixed(3)+' km · map length'
+ note('Alignment changed. Check any stored length fields before saving.')
+ }catch(e){road.setGeometry(previous);throw e}
+}
+modify.on('modifystart',()=>previousShape=road.getGeometry().clone())
+modify.on('modifyend',guard(()=>{clearSnap();shape(previousShape)}))
+$('reset').onclick=guard(()=>{if(!road)return;const g=road.getGeometry();road.setGeometry(road.initial.clone());try{update(Object.fromEntries(Object.entries(road.original).filter(([k])=>k!==pk)));choose(road)}catch(e){road.setGeometry(g);throw e}})
+const sharedHost='https://khri-road-sections.itzarunrnath.chatgpt.site'
+const portal='https://khri-pwd.github.io/Road-Network-Editor/'
+async function request(path,body){
+ const r=await fetch(api+'/sections'+path,{method:body?'POST':'GET',headers:api===sharedHost?{'X-Section-Key':token}:{Authorization:'Bearer '+token},body,cache:'no-store'})
+ if(!r.ok)throw Error((await r.text()).slice(0,200)||'Server error')
+ return r
+}
+$('files').onchange=guard(async e=>{
+ if(busy)return;const chosen=[...e.target.files];e.target.value=''
+ const files=[]
+ for(const f of chosen){
+ if(!/\.zip$/i.test(f.name)){files.push(f);continue}
+ const zip=await JSZip.loadAsync(f)
+ for(const entry of Object.values(zip.files)){
+ if(entry.dir||! /\.gpkg$/i.test(entry.name)||entry.name.includes('__MACOSX'))continue
+ files.push({name:entry.name.split('/').pop(),arrayBuffer:()=>entry.async('arraybuffer')})
+ }
+ }
+ if(!files.length)throw Error('No GeoPackages in archive')
+ for(const file of files){
+ const name=file.name.replace(/\.gpkg$/i,'')
+ if([...items.values()].some(x=>x.name===name))throw Error('Section already exists: '+name)
+ const bytes=new Uint8Array(await file.arrayBuffer()),d=open(bytes);layers(d);d.close()
+ const x=api?await (await request('?name='+encodeURIComponent(name),bytes)).json():{id:name,name,state:'New'}
+ x.bytes=bytes;items.set(x.id,x);render();if(!current)await activate(x)
+ }
+ note('Loaded '+files.length+' section files. Select a road to edit.')
+})
+async function save(state){
+ if(busy)return
+ snapshot();busy=true;render()
+ try{
+ if(api){
+ const r=await request('/'+current.id+'?rev='+current.rev+'&state='+state,current.bytes)
+ current.rev=(await r.json()).rev
+ }
+ current.state=state;current.dirty=false;current.local=!api
+ note(state+(api?' · Saved to server':' · In this tab only. Download before closing.'))
+ }finally{busy=false;render()}
+}
+$('save').onclick=guard(()=>save('Draft'))
+$('finish').onclick=guard(()=>current.state==='Complete'?save('Draft'):confirm('Mark the entire section complete, including all layers?')&&save('Complete'))
+$('download').onclick=guard(()=>{
+ snapshot();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([current.bytes]));a.download=current.name.replaceAll('/','-')+'_'+(current.dirty?'Draft':current.state)+'.gpkg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+})
+$('bulk').onclick=guard(async()=>{
+ if(busy)return
+ const z=new JSZip()
+ snapshot()
+ const completed=api?(await (await request('')).json()).items:[...items.values()]
+ let n=0
+ for(const x of completed){
+ if(x.state!=='Complete'||x.dirty)continue
+ let bytes=x.bytes
+ if(api){
+ const r=await request('/'+x.id)
+ if(r.headers.get('X-State')!=='Complete')continue
+ bytes=await r.arrayBuffer()
+ }
+ z.file(x.name.replace(/[^a-zA-Z0-9 _-]/g,'_')+'_'+(++n)+'_Complete.gpkg',bytes)
+ }
+ if(!n)throw Error('No completed sections to download.')
+ const a=document.createElement('a');a.href=URL.createObjectURL(await z.generateAsync({type:'blob',compression:'DEFLATE'}));a.download='KHRI_Completed_Sections.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+})
+const pending=()=>[...items.values()].some(x=>x.dirty||x.local)
+window.onbeforeunload=e=>{if(pending()){e.preventDefault();e.returnValue=''}}
+async function refresh(){
+ if(busy||pending()&&!confirm('Discard unsaved changes?'))throw Error('Connection cancelled')
+ const result=await (await request('')).json()
+ historyList=[];clearLayers();admin=result.admin;items.clear();current=road=null;showOfficer(null);db?.close();db=null;features=[];source.clear();selected.clear();list();$('details').hidden=true;$('layers').hidden=true
+ for(const x of result.items)items.set(x.id,x)
+ $('help').textContent='Save drafts to sync. Only KHRI can reopen completed sections.'
+ $('connect').textContent='Disconnect';render();note('Connected. Select a section.')
+ if(items.size===1)await activate(result.items[0])
+}
+$('refresh').onclick=guard(refresh)
+$('connect').onclick=()=>api?location.reload():$('login').showModal()
+$('login').onsubmit=guard(async e=>{
+ e.preventDefault();const u=new URL($('url').value)
+ if(u.protocol!=='https:'&&u.hostname!=='localhost')throw Error('HTTPS required')
+ api=u.origin;token=$('key').value;$('login').close()
+ try{await refresh()}catch(e){if($('connect').textContent!=='Disconnect'){api=token=''}throw e}
+})
+$('link').onclick=guard(async()=>{await navigator.clipboard.writeText(portal+'#'+new URLSearchParams(api===sharedHost?{key:current.key}:{server:api,key:current.key}));note('Private edit link copied. Share only with this section.')})
+$('files').disabled=true
+guard(async()=>{
+ const p=new URLSearchParams(location.hash.slice(1))
+ if(p.has('key')&&!p.has('server')){
+ history.replaceState(null,'',location.pathname)
+ api=sharedHost;token=p.get('key')
+ $('upload').hidden=true;$('bulk').hidden=true;note('Opening private workspace…')
+ sql=await sqlite3InitModule()
+ await refresh()
+ $('files').disabled=false;$('bulk').hidden=!admin
+ $('help').textContent='Save drafts online before leaving. Use your original private link to return.'
+ return
+ }
+ sql=await sqlite3InitModule();render();$('files').disabled=false
+ if(p.has('server')){
+ $('url').value=p.get('server');$('key').value=p.get('key')||'';history.replaceState(null,'',location.pathname);$('login').showModal()
+ }
+})()
+</script></html>
